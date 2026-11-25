@@ -248,10 +248,10 @@ dashboard is not empty on a fresh install. Re-running the seed never overwrites 
 
 ### Email delivery
 
-Talma sends plain transactional email for creator verification, creator welcome
-messages and password resets. Resend, Brevo, the Gmail API and SMTP are all
-supported. On hosts that block outbound SMTP — **including Render's free
-tier** — use the **Gmail API** (free, best deliverability) or **Brevo**.
+Talma sends plain transactional email for creator welcome messages and password
+resets. Resend, Brevo, the Gmail API and SMTP are all supported. On hosts that
+block outbound SMTP — **including Render's free tier** — use the **Gmail API**
+(free, best deliverability) or **Brevo**.
 
 Resend setup (requires a verified domain):
 
@@ -295,11 +295,9 @@ The previews are written to `server/email-previews/`.
 If you prefer SMTP, set `EMAIL_PROVIDER=smtp` and fill in `SMTP_HOST`, `SMTP_PORT`,
 `SMTP_USER` and `SMTP_PASS`. In development, `auto` falls back to **Ethereal** when
 no provider credentials are present: emails are really sent to a throwaway
-inbox and the API logs a preview URL. The creator verification modal shows that
-preview link instead of exposing the code. A code is returned only when no
-provider is configured at all, so local testing still works. In test and
-production, `auto` falls back to the console only when no provider is configured;
-set a provider before deploying so real users can receive mail.
+inbox and the API logs a preview URL. In test and production, `auto` falls back
+to the console only when no provider is configured; set a provider before
+deploying so real users can receive mail.
 
 > **Render free tier:** Render blocks outbound traffic to SMTP ports `25`, `465`
 > and `587`, so Gmail/SMTP email cannot work on a free service — it fails almost

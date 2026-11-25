@@ -83,9 +83,10 @@ export const optionalAuth: RequestHandler = async (req, _res, next) => {
 }
 
 /**
- * Restricts a route to verified creators. A creator is verified either through
- * the email-code flow (`User.creatorStatus === 'approved'`) or by having an
- * approved payout profile. Administrators pass through as platform owners.
+ * Restricts a route to verified creators. An educator becomes verified by
+ * submitting a valid WhatsApp group/community link, which sets
+ * `User.creatorStatus === 'approved'`. Administrators pass through as platform
+ * owners.
  */
 export const requireCreator: RequestHandler = async (req, _res, next) => {
   try {

@@ -1,10 +1,8 @@
-import crypto from 'node:crypto'
 import mongoose from 'mongoose'
 import { env } from '../../config/env.js'
 import { AppError } from '../../common/errors/AppError.js'
-import { hashOpaqueToken } from '../../common/utils/jwt.js'
 import { isWhatsAppGroupUrl } from '../../common/validation/whatsapp.js'
-import { sendCreatorVerificationEmail, sendCreatorWelcomeEmail } from '../../common/email/mailer.js'
+import { sendCreatorWelcomeEmail } from '../../common/email/mailer.js'
 import { PostModel } from '../posts/post.model.js'
 import {
   UserModel,
@@ -170,67 +168,9 @@ export async function applyAsCreator(
   })
 }
 
-/**
- * Emails a fresh six-digit code that lets the signed-in user become a verified
- * creator. Codes are stored hashed and expire after ten minutes.
- */
-export async function requestCreatorVerification(
-  userId: string,
-): Promise<{
-  email: string
-  delivered: boolean
-  devCode?: string
-  previewUrl?: string
-  error?: string
-}> {
-  const user = await UserModel.findById(userId)
-  if (!user) {
-    throw AppError.notFound('Account not found')
-  }
-  if (user.role === 'user' || user.role === 'student') {
-    throw AppError.forbidden(
-      'Student accounts cannot be verified as educators. Sign up with an Educator account to share lessons.',
-    )
-  }
-  if (user.creatorStatus === 'approved') {
-    throw AppError.conflict('Your account is already verified as a creator.')
-  }
-
-  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
-  user.creatorVerificationCodeHash = hashOpaqueToken(code)
-  user.creatorVerificationExpires = new Date(Date.now() + 10 * 60 * 1000)
-  await user.save()
-
-  const mail = await sendCreatorVerificationEmail(user.email, user.username, code)
-
-  // Ethereal captures the email in a preview inbox, so it never reaches the
-  // user's real address. In that mode we return only the preview link, not the
-  // code. The code is returned only when there is no mail provider at all or a
-  // real provider could not accept the message, so local testing still works.
-  const previewMode = mail.provider === 'ethereal' && Boolean(mail.previewUrl)
-  const showDevCode =
-    !env.isProduction &&
-    !previewMode &&
-    (mail.provider === 'console' || mail.provider === 'ethereal' || !mail.delivered)
-
-  return {
-    email: user.email,
-    delivered: mail.delivered && !previewMode,
-    ...(!env.isProduction && mail.previewUrl && previewMode
-      ? { previewUrl: mail.previewUrl }
-      : {}),
-    // The endpoint is authenticated, so the account owner can safely see why
-    // their code email failed (for example a blocked SMTP port or bad key).
-    ...(mail.error ? { error: mail.error.slice(0, 300) } : {}),
-    ...(showDevCode ? { devCode: code } : {}),
-  }
-}
-
 export interface CreatorVerificationResult {
   user: PublicUser
   message: string
-  /** True when the email code is confirmed and the WhatsApp link is still needed. */
-  needsWhatsappUrl?: boolean
 }
 
 /** Saves the WhatsApp link, approves the educator and backfills their posts. */
@@ -243,7 +183,6 @@ async function finalizeCreatorVerification(
     user.role = 'creator'
   }
   user.whatsappUrl = link
-  user.emailVerified = true
   user.creatorVerifiedAt = new Date()
   user.creatorVerificationCodeHash = undefined
   user.creatorVerificationExpires = undefined
@@ -272,67 +211,9 @@ async function finalizeCreatorVerification(
 }
 
 /**
- * Confirms the emailed code and marks the email step complete. If a WhatsApp
- * link is supplied in the same request the account is finalised immediately
- * (legacy clients); otherwise the caller sends it to `completeCreatorWhatsApp`.
- */
-export async function confirmCreatorVerification(
-  userId: string,
-  code: string,
-  whatsappUrl?: string,
-): Promise<CreatorVerificationResult> {
-  const user = await UserModel.findById(userId).select(
-    '+creatorVerificationCodeHash +creatorVerificationExpires',
-  )
-  if (!user) {
-    throw AppError.notFound('Account not found')
-  }
-
-  if (user.role === 'user' || user.role === 'student') {
-    throw AppError.forbidden(
-      'Student accounts cannot be verified as educators. Sign up with an Educator account to share lessons.',
-    )
-  }
-
-  if (
-    !user.creatorVerificationCodeHash ||
-    !user.creatorVerificationExpires ||
-    user.creatorVerificationExpires.getTime() <= Date.now()
-  ) {
-    throw AppError.badRequest('That code is invalid or has expired. Request a new one.')
-  }
-
-  if (user.creatorVerificationCodeHash !== hashOpaqueToken(code)) {
-    throw AppError.badRequest('That code is not correct. Please check it and try again.')
-  }
-
-  const link = (whatsappUrl ?? '').trim()
-  if (link && !isWhatsAppGroupUrl(link)) {
-    throw AppError.badRequest(
-      'Add your WhatsApp group or community link before you finish verifying.',
-    )
-  }
-
-  user.emailVerified = true
-  user.creatorEmailVerifiedAt = new Date()
-  user.creatorVerificationCodeHash = undefined
-  user.creatorVerificationExpires = undefined
-  await user.save()
-
-  if (link) {
-    return finalizeCreatorVerification(user, link)
-  }
-
-  return {
-    user: toPublicUser(user),
-    message: 'Email confirmed. Add your WhatsApp group or community link to finish verification.',
-    needsWhatsappUrl: true,
-  }
-}
-
-/**
- * Second verification step: the email code is already confirmed, so saving a
- * valid WhatsApp group link completes the educator verification.
+ * Verifies the signed-in educator with a WhatsApp group/community link. This
+ * is the only verification step: the link is saved, the account is approved
+ * and uploads unlock immediately.
  */
 export async function completeCreatorWhatsApp(
   userId: string,
@@ -363,12 +244,6 @@ export async function completeCreatorWhatsApp(
       user: toPublicUser(user),
       message: 'Your WhatsApp group link has been updated.',
     }
-  }
-
-  if (!user.creatorEmailVerifiedAt) {
-    throw AppError.badRequest(
-      'Confirm the six-digit code sent to your email before adding your WhatsApp link.',
-    )
   }
 
   return finalizeCreatorVerification(user, link)

@@ -1,11 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/apiClient'
-import type {
-  CreatorBank,
-  CreatorProfile,
-  CreatorVerificationRequest,
-  CreatorVerificationResult,
-} from '../types'
+import type { CreatorBank, CreatorProfile, CreatorVerificationResult } from '../types'
 
 export const creatorKeys = {
   all: ['creators'] as const,
@@ -14,27 +9,7 @@ export const creatorKeys = {
   list: (status?: string) => ['creators', 'list', status ?? 'all'] as const,
 }
 
-/** Emails a six-digit code that verifies the signed-in user as a creator. */
-export function useRequestCreatorVerification() {
-  return useMutation({
-    mutationFn: () =>
-      api.post<CreatorVerificationRequest>('/creators/verify/request'),
-  })
-}
-
-/** Confirms the emailed code and marks the email step complete. */
-export function useConfirmCreatorVerification() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (input: { code: string }) =>
-      api.post<CreatorVerificationResult>('/creators/verify/confirm', input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: creatorKeys.all })
-    },
-  })
-}
-
-/** Saves the WhatsApp group link and completes educator verification. */
+/** Saves the WhatsApp group link and verifies the educator account. */
 export function useCompleteCreatorWhatsApp() {
   const queryClient = useQueryClient()
   return useMutation({

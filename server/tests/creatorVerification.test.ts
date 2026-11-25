@@ -3,7 +3,7 @@ import request from 'supertest'
 import { app, registerUser } from './helpers.js'
 
 describe('Creator verification and public profiles', () => {
-  it('verifies the email code first, then completes with the WhatsApp link', async () => {
+  it('verifies an educator with a WhatsApp group link', async () => {
     const user = await registerUser({
       username: 'FutureCreator',
       email: 'future.creator@example.com',
@@ -17,42 +17,17 @@ describe('Creator verification and public profiles', () => {
       .send({ content: 'A lesson before I became a creator.' })
       .expect(201)
 
-    const requested = await request(app)
-      .post('/api/creators/verify/request')
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .expect(200)
-
-    expect(requested.body.devCode).toMatch(/^\d{6}$/)
-
-    await request(app)
-      .post('/api/creators/verify/confirm')
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .send({ code: '000000' })
-      .expect(400)
-
-    // Step 1: the correct code confirms the email but does not finish verification.
-    const emailStep = await request(app)
-      .post('/api/creators/verify/confirm')
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .send({ code: requested.body.devCode })
-      .expect(200)
-
-    expect(emailStep.body.needsWhatsappUrl).toBe(true)
-    expect(emailStep.body.user.emailVerified).toBe(true)
-    expect(emailStep.body.user.creatorStatus).not.toBe('approved')
-
-    // Step 2: the WhatsApp link completes verification.
     const whatsappUrl = 'https://chat.whatsapp.com/FutureCreatorGroup'
-    const confirmed = await request(app)
+    const verified = await request(app)
       .post('/api/creators/verify/whatsapp')
       .set('Authorization', `Bearer ${user.accessToken}`)
       .send({ whatsappUrl })
       .expect(200)
 
-    expect(confirmed.body.user.creatorStatus).toBe('approved')
-    expect(confirmed.body.user.role).toBe('creator')
-    expect(confirmed.body.user.whatsappUrl).toBe(whatsappUrl)
-    expect(confirmed.body.message).toContain('Welcome to being a creator')
+    expect(verified.body.user.creatorStatus).toBe('approved')
+    expect(verified.body.user.role).toBe('creator')
+    expect(verified.body.user.whatsappUrl).toBe(whatsappUrl)
+    expect(verified.body.message).toContain('Welcome to being a creator')
 
     const profile = await request(app).get('/api/users/FutureCreator').expect(200)
     expect(profile.body.user.creatorStatus).toBe('approved')
@@ -62,23 +37,31 @@ describe('Creator verification and public profiles', () => {
     expect(profile.body.posts[0].authorUsername).toBe('FutureCreator')
   })
 
-  it('requires the email code before the WhatsApp link can finish verification', async () => {
+  it('lets a verified educator update the WhatsApp group link', async () => {
     const user = await registerUser({
-      username: 'EagerEducator',
-      email: 'eager.educator@example.com',
+      username: 'LinkUpdater',
+      email: 'link.updater@example.com',
       role: 'creator',
     })
 
-    const response = await request(app)
+    await request(app)
       .post('/api/creators/verify/whatsapp')
       .set('Authorization', `Bearer ${user.accessToken}`)
-      .send({ whatsappUrl: 'https://chat.whatsapp.com/EagerEducatorGroup' })
-      .expect(400)
+      .send({ whatsappUrl: 'https://chat.whatsapp.com/InitialGroup' })
+      .expect(200)
 
-    expect(response.body.error.message).toContain('email')
+    const updated = await request(app)
+      .post('/api/creators/verify/whatsapp')
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .send({ whatsappUrl: 'https://chat.whatsapp.com/UpdatedGroup' })
+      .expect(200)
+
+    expect(updated.body.user.creatorStatus).toBe('approved')
+    expect(updated.body.user.whatsappUrl).toBe('https://chat.whatsapp.com/UpdatedGroup')
+    expect(updated.body.message).toContain('updated')
   })
 
-  it('does not let Student accounts start educator verification', async () => {
+  it('does not let Student accounts verify as educators', async () => {
     const student = await registerUser({
       username: 'StudentOnly',
       email: 'student.only@example.com',
@@ -86,8 +69,9 @@ describe('Creator verification and public profiles', () => {
     })
 
     const response = await request(app)
-      .post('/api/creators/verify/request')
+      .post('/api/creators/verify/whatsapp')
       .set('Authorization', `Bearer ${student.accessToken}`)
+      .send({ whatsappUrl: 'https://chat.whatsapp.com/StudentGroup' })
       .expect(403)
 
     expect(response.body.error.message).toContain('Student accounts')
@@ -99,17 +83,6 @@ describe('Creator verification and public profiles', () => {
       email: 'bad.link@example.com',
       role: 'creator',
     })
-
-    const requested = await request(app)
-      .post('/api/creators/verify/request')
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .expect(200)
-
-    await request(app)
-      .post('/api/creators/verify/confirm')
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .send({ code: requested.body.devCode })
-      .expect(200)
 
     const response = await request(app)
       .post('/api/creators/verify/whatsapp')

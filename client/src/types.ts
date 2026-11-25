@@ -399,23 +399,9 @@ export interface CreatorBank {
   type?: string
 }
 
-export interface CreatorVerificationRequest {
-  message: string
-  email: string
-  delivered: boolean
-  /** Only returned outside production so local testing does not need a mail provider. */
-  devCode?: string
-  /** Ethereal only: a development inbox preview of the sent email. */
-  previewUrl?: string
-  /** Development only: why the configured provider refused the message. */
-  error?: string
-}
-
 export interface CreatorVerificationResult {
   user: User
   message: string
-  /** True when the email code is confirmed and the WhatsApp link is still needed. */
-  needsWhatsappUrl?: boolean
 }
 
 export type AdvertisementKind = 'school' | 'teaching'

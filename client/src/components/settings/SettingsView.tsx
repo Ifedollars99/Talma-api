@@ -430,7 +430,7 @@ export default function SettingsView() {
             <p className="text-sm text-[#4d554d]">
               {user.creatorStatus === 'approved'
                 ? 'Your account is verified. Keep your WhatsApp group link current so students can join you from Home.'
-                : 'Add your WhatsApp group link, then verify your email to upload videos and show the educator badge on your profile.'}
+                : 'Add your WhatsApp group link to verify your account, unlock uploads and show the educator badge on your profile.'}
             </p>
           </div>
 
@@ -463,7 +463,7 @@ export default function SettingsView() {
                 <p className="text-sm text-[#4d554d]">
                   {user.creatorStatus === 'approved'
                     ? 'Your profile shows the educator badge.'
-                    : 'Email verification is required before your first upload.'}
+                    : 'Add a valid WhatsApp group link to verify your account.'}
                 </p>
               </div>
               {user.creatorStatus === 'approved' ? (
@@ -477,7 +477,7 @@ export default function SettingsView() {
                   onClick={() => setVerifyOpen(true)}
                   className="rounded-xl bg-[#f5c842] px-5 py-2.5 font-semibold text-[#0a0a0a] transition-colors hover:bg-[#e9b92b]"
                 >
-                  Verify to become an educator
+                  Verify with WhatsApp
                 </button>
               )}
             </div>

@@ -7,7 +7,6 @@ import {
   applyCreatorSchema,
   creatorIdParams,
   creatorStatusQuerySchema,
-  creatorVerificationSchema,
   creatorWhatsappSchema,
   rejectCreatorSchema,
 } from './creator.validation.js'
@@ -18,13 +17,6 @@ creatorsRouter.use(requireAuth)
 
 creatorsRouter.get('/me', controller.me)
 creatorsRouter.get('/banks', controller.banks)
-creatorsRouter.post('/verify/request', writeLimiter, controller.requestVerification)
-creatorsRouter.post(
-  '/verify/confirm',
-  writeLimiter,
-  validate({ body: creatorVerificationSchema }),
-  controller.confirmVerification,
-)
 creatorsRouter.post(
   '/verify/whatsapp',
   writeLimiter,

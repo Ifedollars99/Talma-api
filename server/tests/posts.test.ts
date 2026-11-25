@@ -202,15 +202,10 @@ describe('Posts', () => {
     const creator = await registerUser({ username: 'DrCreator', role: 'lecturer' })
     const student = await registerUser({ username: 'Student2', email: 'student2@example.com' })
 
-    const verification = await request(app)
-      .post('/api/creators/verify/request')
-      .set('Authorization', `Bearer ${creator.accessToken}`)
-      .expect(200)
     await request(app)
-      .post('/api/creators/verify/confirm')
+      .post('/api/creators/verify/whatsapp')
       .set('Authorization', `Bearer ${creator.accessToken}`)
       .send({
-        code: verification.body.devCode,
         whatsappUrl: 'https://chat.whatsapp.com/DrCreatorLessons',
       })
       .expect(200)

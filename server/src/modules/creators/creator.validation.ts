@@ -19,19 +19,6 @@ export const rejectCreatorSchema = z.object({
   reason: z.string().trim().min(2, 'Tell the creator why the application was rejected').max(500),
 })
 
-export const creatorVerificationSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Enter the six-digit code from your email'),
-  /**
-   * Optional for compatibility: sending the link with the code finalises the
-   * account immediately. The app normally confirms the code first and sends the
-   * link to `POST /verify/whatsapp`.
-   */
-  whatsappUrl: whatsappGroupUrlSchema.optional(),
-})
-
 export const creatorWhatsappSchema = z.object({
   whatsappUrl: whatsappGroupUrlSchema,
 })

@@ -3,16 +3,10 @@ import request from 'supertest'
 import { app, registerUser } from './helpers.js'
 
 async function verifyCreator(accessToken: string): Promise<void> {
-  const verification = await request(app)
-    .post('/api/creators/verify/request')
-    .set('Authorization', `Bearer ${accessToken}`)
-    .expect(200)
-
   await request(app)
-    .post('/api/creators/verify/confirm')
+    .post('/api/creators/verify/whatsapp')
     .set('Authorization', `Bearer ${accessToken}`)
     .send({
-      code: verification.body.devCode,
       whatsappUrl: 'https://chat.whatsapp.com/SearchCreatorGroup',
     })
     .expect(200)
