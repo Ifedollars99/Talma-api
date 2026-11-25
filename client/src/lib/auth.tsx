@@ -149,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           | 'timezone'
           | 'bio'
           | 'avatarUrl'
+          | 'whatsappUrl'
           | 'gender'
           | 'privacyPublic'
           | 'emailNotifications'

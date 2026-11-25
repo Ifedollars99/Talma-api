@@ -33,12 +33,14 @@ export default function CreatorVerificationModal({
   const [step, setStep] = useState<Step>('form')
   const [whatsappUrl, setWhatsappUrl] = useState(user?.whatsappUrl ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [updated, setUpdated] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setStep(user?.creatorStatus === 'approved' ? 'success' : 'form')
+    setStep('form')
     setWhatsappUrl(user?.whatsappUrl ?? '')
     setError(null)
+    setUpdated(false)
     // Reset only when the modal opens. A background user refresh must not wipe
     // the link the user is currently typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,11 +52,13 @@ export default function CreatorVerificationModal({
       setError(WHATSAPP_LINK_ERROR)
       return
     }
+    const wasApproved = user?.creatorStatus === 'approved'
     completeWhatsApp.mutate(
       { whatsappUrl: normalizeWhatsAppUrl(whatsappUrl) },
       {
         onSuccess: async () => {
           await refreshUser()
+          setUpdated(wasApproved)
           setStep('success')
           onVerified?.()
         },
@@ -70,6 +74,7 @@ export default function CreatorVerificationModal({
   }
 
   const pending = completeWhatsApp.isPending
+  const alreadyVerified = user?.creatorStatus === 'approved'
 
   const close = () => {
     if (pending) return
@@ -97,18 +102,19 @@ export default function CreatorVerificationModal({
             id="creator-verification-title"
             className="font-heading text-2xl font-semibold text-[#0a0a0a]"
           >
-            Welcome to being an educator!
+            {updated ? 'WhatsApp link updated' : 'Welcome to being an educator!'}
           </h3>
           <p className="mt-2 text-sm text-[#4d554d]">
-            You&apos;re verified. Your WhatsApp community is now live on Home, and you can upload
-            videos and media straight away.
+            {updated
+              ? 'Your new WhatsApp group link is now live on Home. Students will see it on your educator card.'
+              : "You're verified. Your WhatsApp community is now live on Home, and you can upload videos and media straight away."}
           </p>
           <button
             type="button"
             onClick={close}
             className="mt-6 w-full rounded-xl bg-[#0a0a0a] px-5 py-2.5 font-semibold text-white"
           >
-            Start teaching
+            {updated ? 'Done' : 'Start teaching'}
           </button>
         </div>
       ) : (
@@ -121,13 +127,21 @@ export default function CreatorVerificationModal({
               id="creator-verification-title"
               className="font-heading text-2xl font-semibold text-[#0a0a0a]"
             >
-              Verify with WhatsApp
+              {alreadyVerified ? 'Update your WhatsApp link' : 'Verify with WhatsApp'}
             </h3>
             <p className="mt-2 text-sm text-[#4d554d]">
-              Add a WhatsApp group or community link. Students will use it to join your lessons,
-              and your educator account is verified as soon as you save it.
+              {alreadyVerified
+                ? 'Your educator account is verified. Save a new group link to update the WhatsApp community students see on Home.'
+                : 'Add a WhatsApp group or community link. Students will use it to join your lessons, and your educator account is verified as soon as you save it.'}
             </p>
           </div>
+
+          {alreadyVerified && (
+            <div className="rounded-xl border border-[#f5c842]/50 bg-[#fdf5d7] px-4 py-3 text-sm text-[#6b5400]">
+              <i className="bi bi-patch-check-fill me-2" />
+              Your account is already verified. Saving a new link only updates your Home card.
+            </div>
+          )}
 
           <div>
             <label htmlFor="creator-whatsapp" className={labelClass}>
@@ -168,7 +182,11 @@ export default function CreatorVerificationModal({
               disabled={pending}
               className="flex-1 rounded-xl bg-[#f5c842] px-4 py-2.5 font-semibold text-[#0a0a0a] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {pending ? 'Verifying…' : 'Verify and continue'}
+              {pending
+                ? 'Saving…'
+                : alreadyVerified
+                  ? 'Save WhatsApp link'
+                  : 'Verify and continue'}
             </button>
           </div>
         </div>

@@ -13,6 +13,7 @@ import {
 } from '../../lib/profileOptions'
 import { profileKeys } from '../../hooks/useProfile'
 import { postKeys } from '../../hooks/usePosts'
+import { useCompleteCreatorWhatsApp } from '../../hooks/useCreators'
 import {
   isWhatsAppGroupUrl,
   normalizeWhatsAppUrl,
@@ -53,9 +54,10 @@ function Toggle({
 }
 
 export default function SettingsView() {
-  const { user, updateProfile, logout, deleteAccount } = useAuth()
+  const { user, updateProfile, refreshUser, logout, deleteAccount } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const completeWhatsApp = useCompleteCreatorWhatsApp()
 
   const [username, setUsername] = useState(user?.username ?? '')
   const [region, setRegion] = useState(user?.region || 'Nigeria')
@@ -97,6 +99,10 @@ export default function SettingsView() {
       setStatus({ tone: 'error', text: WHATSAPP_LINK_ERROR })
       return
     }
+    const needsWhatsAppVerification =
+      Boolean(trimmedWhatsApp) &&
+      (user?.role === 'creator' || user?.role === 'lecturer') &&
+      user?.creatorStatus !== 'approved'
     setSaving(true)
     setStatus(null)
     try {
@@ -113,11 +119,22 @@ export default function SettingsView() {
         emailNotifications,
         privacyPublic,
       })
+      if (needsWhatsAppVerification) {
+        await completeWhatsApp.mutateAsync({
+          whatsappUrl: normalizeWhatsAppUrl(trimmedWhatsApp),
+        })
+        await refreshUser()
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: profileKeys.all }),
         queryClient.invalidateQueries({ queryKey: postKeys.all }),
       ])
-      setStatus({ tone: 'ok', text: 'Your settings were saved.' })
+      setStatus({
+        tone: 'ok',
+        text: needsWhatsAppVerification
+          ? 'Your WhatsApp link is saved and your educator account is verified.'
+          : 'Your settings were saved.',
+      })
     } catch (error) {
       setStatus({
         tone: 'error',
@@ -462,24 +479,27 @@ export default function SettingsView() {
                 </p>
                 <p className="text-sm text-[#4d554d]">
                   {user.creatorStatus === 'approved'
-                    ? 'Your profile shows the educator badge.'
+                    ? 'Your profile shows the educator badge and appears on Home.'
                     : 'Add a valid WhatsApp group link to verify your account.'}
                 </p>
               </div>
-              {user.creatorStatus === 'approved' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f5c842] bg-[#fdf5d7] px-3 py-1.5 text-sm font-semibold text-[#8a6d00]">
-                  <i className="bi bi-patch-check-fill" />
-                  Verified educator
-                </span>
-              ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                {user.creatorStatus === 'approved' && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f5c842] bg-[#fdf5d7] px-3 py-1.5 text-sm font-semibold text-[#8a6d00]">
+                    <i className="bi bi-patch-check-fill" />
+                    Verified educator
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setVerifyOpen(true)}
                   className="rounded-xl bg-[#f5c842] px-5 py-2.5 font-semibold text-[#0a0a0a] transition-colors hover:bg-[#e9b92b]"
                 >
-                  Verify with WhatsApp
+                  {user.creatorStatus === 'approved'
+                    ? 'Update WhatsApp link'
+                    : 'Verify with WhatsApp'}
                 </button>
-              )}
+              </div>
             </div>
           </div>
         </section>

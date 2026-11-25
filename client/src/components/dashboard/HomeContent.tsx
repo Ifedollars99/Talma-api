@@ -192,7 +192,133 @@ function HomeOverview({
           onClick={() => onNavigate('classes')}
         />
       </div>
+
+      {educators.length > 0 && (
+        <div className="space-y-3 pt-2">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8a6d00]">
+                Featured educators
+              </p>
+              <h3 className="font-heading text-xl font-semibold text-[#0a0a0a]">
+                Learn with a community
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('educators')}
+              className="text-sm font-semibold text-[#8a6d00] underline"
+            >
+              View all {educators.length} educator{educators.length === 1 ? '' : 's'}
+            </button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {educators.slice(0, 3).map((educator) => (
+              <EducatorCard key={educator.id} educator={educator} />
+            ))}
+          </div>
+        </div>
+      )}
     </section>
+  )
+}
+
+function EducatorCard({ educator }: { educator: HomeEducator }) {
+  const location = [educator.state, educator.region].filter(Boolean).join(', ')
+  const profileUrl = `/u/${encodeURIComponent(educator.username)}`
+  return (
+    <article className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#e6e9e6] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
+      {/* Facebook-style cover strip */}
+      <div className="relative h-28 overflow-hidden bg-gradient-to-r from-[#0a0a0a] via-[#17331f] to-[#8a6d00]">
+        <div className="absolute -right-8 -top-12 h-32 w-32 rounded-full bg-[#f5c842]/20 blur-2xl" />
+        <div className="absolute -bottom-16 left-6 h-32 w-32 rounded-full bg-[#7cb342]/25 blur-2xl" />
+        <div
+          className="absolute inset-0 opacity-25"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.55) 1px, transparent 0)',
+            backgroundSize: '16px 16px',
+          }}
+        />
+        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur">
+          <i className="bi bi-patch-check-fill text-[#f5c842]" />
+          Verified
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col px-5 pb-5">
+        <div className="flex items-end justify-between gap-3">
+          <Link
+            to={profileUrl}
+            aria-label={`Open ${educator.username}'s profile`}
+            className="-mt-14 block w-fit rounded-full ring-4 ring-white shadow-lg transition-transform group-hover:scale-105"
+          >
+            <Avatar src={educator.avatarUrl} name={educator.username} size="2xl" />
+          </Link>
+          <Link
+            to={profileUrl}
+            className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-[#8a6d00] hover:underline"
+          >
+            View profile
+            <i className="bi bi-arrow-right" />
+          </Link>
+        </div>
+
+        <div className="mt-2">
+          <div className="flex items-center gap-1.5">
+            <Link
+              to={profileUrl}
+              className="min-w-0 font-heading text-lg font-semibold text-[#0a0a0a] hover:underline after:absolute after:inset-0 after:content-['']"
+            >
+              <span className="block truncate">{educator.username}</span>
+            </Link>
+            <i
+              className="bi bi-patch-check-fill flex-shrink-0 text-[#8a6d00]"
+              title="Verified educator"
+            />
+          </div>
+          <p className="truncate text-xs text-[#7b857b]">
+            <i className="bi bi-geo-alt me-1" />
+            {location || 'Online educator'}
+          </p>
+        </div>
+
+        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#4d554d]">
+          {educator.bio || 'Verified educator sharing lessons on Talma.'}
+        </p>
+
+        <div className="mt-3 flex items-center gap-4 text-xs text-[#7b857b]">
+          <span>
+            <strong className="font-semibold text-[#0a0a0a]">
+              {formatCount(educator.followerCount)}
+            </strong>{' '}
+            followers
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <i className="bi bi-mortarboard" />
+            Educator
+          </span>
+        </div>
+
+        <div className="mt-auto flex items-center gap-2 pt-4">
+          <a
+            href={educator.whatsappUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="relative z-10 inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#3a8f4d] px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2f6b3d]"
+          >
+            <i className="bi bi-whatsapp" />
+            WhatsApp group
+          </a>
+          <Link
+            to={profileUrl}
+            className="rounded-lg border border-[#e6e9e6] px-3.5 py-2 text-sm font-semibold text-[#4d554d] transition-colors hover:bg-[#f7f9f7]"
+          >
+            About
+          </Link>
+        </div>
+      </div>
+    </article>
   )
 }
 
@@ -213,107 +339,9 @@ function EducatorsPage({ educators }: { educators: HomeEducator[] }) {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {educators.map((educator) => {
-            const location = [educator.state, educator.region].filter(Boolean).join(', ')
-            const profileUrl = `/u/${encodeURIComponent(educator.username)}`
-            return (
-              <article
-                key={educator.id}
-                className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#e6e9e6] bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
-              >
-                {/* Facebook-style cover strip */}
-                <div className="relative h-28 overflow-hidden bg-gradient-to-r from-[#0a0a0a] via-[#17331f] to-[#8a6d00]">
-                  <div className="absolute -right-8 -top-12 h-32 w-32 rounded-full bg-[#f5c842]/20 blur-2xl" />
-                  <div className="absolute -bottom-16 left-6 h-32 w-32 rounded-full bg-[#7cb342]/25 blur-2xl" />
-                  <div
-                    className="absolute inset-0 opacity-25"
-                    style={{
-                      backgroundImage:
-                        'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.55) 1px, transparent 0)',
-                      backgroundSize: '16px 16px',
-                    }}
-                  />
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur">
-                    <i className="bi bi-patch-check-fill text-[#f5c842]" />
-                    Verified
-                  </span>
-                </div>
-
-                <div className="flex flex-1 flex-col px-5 pb-5">
-                  <div className="flex items-end justify-between gap-3">
-                    <Link
-                      to={profileUrl}
-                      aria-label={`Open ${educator.username}'s profile`}
-                      className="-mt-14 block w-fit rounded-full ring-4 ring-white shadow-lg transition-transform group-hover:scale-105"
-                    >
-                      <Avatar src={educator.avatarUrl} name={educator.username} size="2xl" />
-                    </Link>
-                    <Link
-                      to={profileUrl}
-                      className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-[#8a6d00] hover:underline"
-                    >
-                      View profile
-                      <i className="bi bi-arrow-right" />
-                    </Link>
-                  </div>
-
-                  <div className="mt-2">
-                    <div className="flex items-center gap-1.5">
-                      <Link
-                        to={profileUrl}
-                        className="min-w-0 font-heading text-lg font-semibold text-[#0a0a0a] hover:underline after:absolute after:inset-0 after:content-['']"
-                      >
-                        <span className="block truncate">{educator.username}</span>
-                      </Link>
-                      <i
-                        className="bi bi-patch-check-fill flex-shrink-0 text-[#8a6d00]"
-                        title="Verified educator"
-                      />
-                    </div>
-                    <p className="truncate text-xs text-[#7b857b]">
-                      <i className="bi bi-geo-alt me-1" />
-                      {location || 'Online educator'}
-                    </p>
-                  </div>
-
-                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#4d554d]">
-                    {educator.bio || 'Verified educator sharing lessons on Talma.'}
-                  </p>
-
-                  <div className="mt-3 flex items-center gap-4 text-xs text-[#7b857b]">
-                    <span>
-                      <strong className="font-semibold text-[#0a0a0a]">
-                        {formatCount(educator.followerCount)}
-                      </strong>{' '}
-                      followers
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <i className="bi bi-mortarboard" />
-                      Educator
-                    </span>
-                  </div>
-
-                  <div className="mt-auto flex items-center gap-2 pt-4">
-                    <a
-                      href={educator.whatsappUrl}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="relative z-10 inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#3a8f4d] px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2f6b3d]"
-                    >
-                      <i className="bi bi-whatsapp" />
-                      WhatsApp group
-                    </a>
-                    <Link
-                      to={profileUrl}
-                      className="rounded-lg border border-[#e6e9e6] px-3.5 py-2 text-sm font-semibold text-[#4d554d] transition-colors hover:bg-[#f7f9f7]"
-                    >
-                      About
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            )
-          })}
+          {educators.map((educator) => (
+            <EducatorCard key={educator.id} educator={educator} />
+          ))}
         </div>
       )}
     </section>
