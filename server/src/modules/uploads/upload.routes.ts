@@ -5,6 +5,10 @@ import * as controller from './upload.controller.js'
 
 export const uploadsRouter = Router()
 
+// Profile photos are public: browsers load them with a plain <img> tag and no
+// Authorization header, so this route must run before requireAuth below.
+uploadsRouter.get('/avatars/:id', controller.getAvatar)
+
 uploadsRouter.use(requireAuth)
 
 uploadsRouter.post('/post-media', writeLimiter, controller.uploadPostMedia)

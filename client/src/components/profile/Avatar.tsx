@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { resolveMediaUrl } from '../../lib/apiClient'
 
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl'
 
@@ -23,14 +24,15 @@ export default function Avatar({ src, name, size = 'md', className = '' }: Avata
   const [imageFailed, setImageFailed] = useState(false)
   const initial = name.trim().charAt(0).toUpperCase() || 'S'
   const sizeClass = SIZE_CLASSES[size]
+  const resolvedSrc = resolveMediaUrl(src)
 
   // A new upload should get a fresh chance even if the previous URL was broken.
-  useEffect(() => setImageFailed(false), [src])
+  useEffect(() => setImageFailed(false), [resolvedSrc])
 
-  if (src && !imageFailed) {
+  if (resolvedSrc && !imageFailed) {
     return (
       <img
-        src={src}
+        src={resolvedSrc}
         alt={`${name}'s profile photo`}
         onError={() => setImageFailed(true)}
         className={`${sizeClass} flex-shrink-0 rounded-full bg-[#eef3ee] object-cover ${className}`}

@@ -10,6 +10,40 @@
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '')
 
+/**
+ * Resolves a media URL returned by the API.
+ *
+ * Profile photos are stored as relative API paths (`/api/uploads/avatars/…`)
+ * so the same record works on localhost and in production. When the API is
+ * configured with an absolute base URL, prefix its origin; otherwise the path
+ * is same-origin and works through the dev proxy or the production rewrite.
+ */
+export function resolveMediaUrl(url: string | undefined | null): string | undefined {
+  if (!url) return undefined
+
+  if (url.startsWith('/')) {
+    if (/^https?:\/\//i.test(API_BASE_URL)) {
+      return `${new URL(API_BASE_URL).origin}${url}`
+    }
+    return url
+  }
+
+  // Old rows may still contain a localhost URL. Point them at the deployed API
+  // when the client has an absolute API base, instead of the visitor's machine.
+  if (/^https?:\/\//i.test(API_BASE_URL)) {
+    try {
+      const parsed = new URL(url)
+      if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+        return `${new URL(API_BASE_URL).origin}${parsed.pathname}${parsed.search}`
+      }
+    } catch {
+      return url
+    }
+  }
+
+  return url
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string

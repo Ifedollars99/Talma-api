@@ -19,6 +19,7 @@
     "test": "npm run test --workspace server",
     "seed": "npm run seed --workspace server",
     "make:admin": "npm run make:admin --workspace server",
+    "avatars:migrate": "npm run avatars:migrate --workspace server",
     "email:setup": "npm run email:setup --workspace server",
     "email:test": "npm run email:test --workspace server --",
     "email:preview": "npm run email:preview --workspace server",

@@ -14,7 +14,7 @@ const homeData: HomeContentData = {
       region: 'Nigeria',
       state: 'Lagos',
       bio: 'Maths teacher',
-      avatarUrl: '',
+      avatarUrl: '/api/uploads/avatars/64b7f0c2a1b2c3d4e5f60718',
       whatsappUrl: 'https://chat.whatsapp.com/TestGroup',
       followerCount: 3,
       followingCount: 1,
@@ -48,6 +48,10 @@ describe('HomeContent', () => {
     expect(screen.getByText('Featured educators')).toBeInTheDocument()
     expect(screen.getByText('Doctor vbnm')).toBeInTheDocument()
     expect(screen.getByText('WhatsApp group')).toBeInTheDocument()
+    expect(screen.getByAltText("Doctor vbnm's profile photo")).toHaveAttribute(
+      'src',
+      '/api/uploads/avatars/64b7f0c2a1b2c3d4e5f60718',
+    )
   })
 
   it('lists every educator on the Educators page', () => {

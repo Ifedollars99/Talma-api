@@ -53,21 +53,29 @@ export interface UploaderOptions {
   unsupportedMessage?: string
   /** Optional per-upload size limit (megabytes). */
   maxFileSizeMb?: number
+  /**
+   * Keep the file in memory instead of writing it to the API host's disk.
+   * Profile photos use this so they can be stored in MongoDB and survive
+   * deployments on hosts with an ephemeral filesystem.
+   */
+  inMemory?: boolean
 }
 
 export function createUploader(folder: string, options: UploaderOptions = {}) {
   ensureUploadDirs()
   const allowedTypes = options.allowedTypes ?? env.uploadAllowedTypes
 
-  const storage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
-      cb(null, path.join(uploadRoot, folder))
-    },
-    filename: (_req, file, cb) => {
-      const extension = MIME_EXTENSIONS[file.mimetype] ?? path.extname(file.originalname)
-      cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${extension}`)
-    },
-  })
+  const storage = options.inMemory
+    ? multer.memoryStorage()
+    : multer.diskStorage({
+        destination: (_req, _file, cb) => {
+          cb(null, path.join(uploadRoot, folder))
+        },
+        filename: (_req, file, cb) => {
+          const extension = MIME_EXTENSIONS[file.mimetype] ?? path.extname(file.originalname)
+          cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${extension}`)
+        },
+      })
 
   return multer({
     storage,

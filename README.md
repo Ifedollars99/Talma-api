@@ -77,7 +77,7 @@ MongoDB** API on the back end, keeping the original design, content and behaviou
 | Tokens | `jsonwebtoken` (access + refresh, refresh rotation with replay detection) |
 | Security | Helmet, explicit CORS allow-list, `express-rate-limit` |
 | Logging | Pino + `pino-http` |
-| Uploads | Multer (local disk, served from `/uploads`) |
+| Uploads | Multer (profile photos in MongoDB; other media on local disk, served from `/uploads`) |
 | Tests | Vitest + Supertest + `mongodb-memory-server` |
 
 ---
@@ -601,10 +601,16 @@ All endpoints are prefixed with `/api`. Protected routes expect `Authorization: 
 ### Uploads — `/api/uploads`
 
 `POST /post-media` (multipart, field `file`) · `POST /avatar` (multipart, field `file`) ·
-`POST /course-pdf` (multipart, field `file`)
+`POST /course-pdf` (multipart, field `file`) · `GET /avatars/:id` (public profile photo)
 
 Post media accepts **photos and videos only** (JPEG, PNG, GIF, WebP, MP4, WebM); audio files are
 rejected. Profile photos accept images only, up to 8MB. Course outlines accept PDF only.
+
+Profile photos are stored **in MongoDB** and served from `GET /api/uploads/avatars/:id`, so they
+survive redeploys on hosts with an ephemeral filesystem (Render's free tier, for example). The
+stored URL is relative (`/api/uploads/avatars/<id>`), which keeps the same record valid in
+development and production. Existing photos written to the old local disk can be moved with
+`npm run avatars:migrate --workspace server`.
 
 ### Creators — `/api/creators`
 
@@ -753,6 +759,9 @@ npm run build
 4. **API routing** — proxy `/api` and `/uploads` to the API host so the refresh cookie stays
    same-origin, or set `VITE_API_BASE_URL=https://api.your-domain.com/api` and add that origin to
    `CORS_ORIGINS` (use `SameSite=None; Secure` for the cookie in that setup).
+5. **Uploads** — profile photos are stored in MongoDB and therefore survive redeploys. Post media
+   and course PDFs are still written to `UPLOAD_DIR` on the API host; attach a persistent disk or
+   move them to object storage if they must survive restarts on an ephemeral host.
 
 ---
 

@@ -10,7 +10,17 @@ export const updateProfileSchema = z
     language: z.string().trim().min(1).max(40).optional(),
     timezone: z.string().trim().min(1).max(80).optional(),
     bio: z.string().trim().max(500, 'Your bio must be at most 500 characters').optional(),
-    avatarUrl: z.union([z.string().trim().url().max(500), z.literal('')]).optional(),
+    avatarUrl: z
+      .union([
+        z.string().trim().url().max(500),
+        // Profile photos are stored in MongoDB and served by this API.
+        z
+          .string()
+          .trim()
+          .regex(/^\/api\/uploads\/avatars\/[a-f\d]{24}$/i, 'Invalid profile photo'),
+        z.literal(''),
+      ])
+      .optional(),
     whatsappUrl: z.union([whatsappGroupUrlSchema, z.literal('')]).optional(),
     gender: z.enum(['male', 'female']).optional(),
     privacyPublic: z.boolean().optional(),

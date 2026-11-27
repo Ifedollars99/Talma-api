@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "seed": "tsx src/database/seed.ts",
     "make:admin": "tsx src/database/makeAdmin.ts",
+    "avatars:migrate": "tsx src/database/migrateAvatars.ts",
     "email:setup": "tsx src/database/emailSetup.ts",
     "email:test": "tsx src/database/emailTest.ts",
     "email:preview": "tsx src/database/emailPreview.ts",

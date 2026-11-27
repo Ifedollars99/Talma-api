@@ -23,6 +23,7 @@ import { CommunityModel } from '../communities/community.model.js'
 import { CommunityMembershipModel } from '../communities/communityMembership.model.js'
 import { EnrollmentModel } from '../courses/enrollment.model.js'
 import { TestAttemptModel } from '../tests/testAttempt.model.js'
+import { AvatarFileModel, avatarFileIdFromUrl } from '../uploads/avatar.model.js'
 import type { UpdateProfileInput } from './user.validation.js'
 
 /** Updates the authenticated user's profile. */
@@ -61,11 +62,15 @@ export async function updateProfile(
   if (input.bio !== undefined) user.bio = input.bio
   if (input.whatsappUrl !== undefined) user.whatsappUrl = input.whatsappUrl
   if (input.avatarUrl !== undefined && input.avatarUrl !== user.avatarUrl) {
+    const previousAvatarId = avatarFileIdFromUrl(user.avatarUrl)
     user.avatarUrl = input.avatarUrl
     await PostModel.updateMany(
       { author: user._id },
       { $set: { authorAvatarUrl: input.avatarUrl } },
     )
+    if (previousAvatarId && previousAvatarId !== avatarFileIdFromUrl(input.avatarUrl)) {
+      await AvatarFileModel.deleteOne({ _id: previousAvatarId, user: user._id })
+    }
   }
   if (input.gender !== undefined) user.gender = input.gender
   if (input.privacyPublic !== undefined) user.privacyPublic = input.privacyPublic
@@ -126,6 +131,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     TestAttemptModel.deleteMany({ user: user._id }),
     FollowModel.deleteMany({ $or: [{ follower: user._id }, { following: user._id }] }),
     RefreshSessionModel.deleteMany({ user: user._id }),
+    AvatarFileModel.deleteMany({ user: user._id }),
   ])
 
   await user.deleteOne()

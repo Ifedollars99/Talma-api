@@ -1,7 +1,9 @@
 import path from 'node:path'
+import mongoose from 'mongoose'
 import type { NextFunction, Request, Response } from 'express'
 import { env } from '../../config/env.js'
 import { AppError } from '../../common/errors/AppError.js'
+import { AvatarFileModel } from './avatar.model.js'
 import {
   AVATAR_DIR,
   COURSE_PDF_DIR,
@@ -22,6 +24,8 @@ const avatarUploader = createUploader(AVATAR_DIR, {
   allowedTypes: env.uploadAllowedTypes.filter((mimeType) => mimeType.startsWith('image/')),
   unsupportedMessage: 'Profile photos must be a JPEG, PNG, GIF or WebP image.',
   maxFileSizeMb: 8,
+  // Stored in MongoDB by the controller so the photo survives redeploys.
+  inMemory: true,
 })
 const coursePdfUploader = createUploader(COURSE_PDF_DIR)
 
@@ -35,7 +39,7 @@ function runUploader(
   req: Request,
   res: Response,
   next: NextFunction,
-  onUploaded: (file: Express.Multer.File) => void,
+  onUploaded: (file: Express.Multer.File) => void | Promise<void>,
 ): void {
   uploader.single('file')(req, res, (error: unknown) => {
     if (error) {
@@ -53,11 +57,9 @@ function runUploader(
       return
     }
 
-    try {
-      onUploaded(file)
-    } catch (caught) {
-      next(caught)
-    }
+    Promise.resolve()
+      .then(() => onUploaded(file))
+      .catch(next)
   })
 }
 
@@ -86,15 +88,55 @@ export async function uploadAvatar(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  runUploader(avatarUploader, req, res, next, (file) => {
-    const relativePath = path.join(AVATAR_DIR, file.filename)
+  runUploader(avatarUploader, req, res, next, async (file) => {
+    if (!req.userId) {
+      throw AppError.unauthorized('Authentication required')
+    }
+
+    const stored = await AvatarFileModel.create({
+      user: req.userId,
+      contentType: file.mimetype,
+      size: file.size,
+      data: file.buffer,
+    })
 
     res.status(201).json({
-      url: publicUrl(relativePath),
+      // Relative to the API so the same record works in development and
+      // production, whichever domain the API is served from.
+      url: `/api/uploads/avatars/${stored._id}`,
       fileName: file.originalname,
       size: file.size,
     })
   })
+}
+
+/** GET /api/uploads/avatars/:id — public profile photo stored in MongoDB. */
+export async function getAvatar(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const { id } = req.params
+    if (!mongoose.isValidObjectId(id)) {
+      throw AppError.notFound('That profile photo could not be found')
+    }
+
+    // Use the hydrated document (not `.lean()`): Mongoose converts the stored
+    // BSON binary back into a Node Buffer, which `res.send` streams as-is.
+    const avatar = await AvatarFileModel.findById(id).select('contentType size data')
+    if (!avatar) {
+      throw AppError.notFound('That profile photo could not be found')
+    }
+
+    res.set('Content-Type', avatar.contentType)
+    res.set('Content-Length', String(avatar.size))
+    // Every upload gets a new id, so the bytes behind a URL never change.
+    res.set('Cache-Control', 'public, max-age=31536000, immutable')
+    res.send(avatar.data)
+  } catch (error) {
+    next(error)
+  }
 }
 
 /** POST /api/uploads/course-pdf */
