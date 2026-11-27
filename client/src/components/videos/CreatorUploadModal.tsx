@@ -55,8 +55,7 @@ export default function CreatorUploadModal({
   const abortRef = useRef<AbortController | null>(null)
 
   const [file, setFile] = useState<File | null>(null)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [topic, setTopic] = useState('')
   const [subject, setSubject] = useState('')
   const [classLevel, setClassLevel] = useState('')
   const [periodNumber, setPeriodNumber] = useState(1)
@@ -105,8 +104,7 @@ export default function CreatorUploadModal({
     // Each time the modal is opened, start from a clean form. This also clears
     // the previous "done" state after the parent closes it on success.
     setFile(null)
-    setTitle('')
-    setDescription('')
+    setTopic('')
     setSubject('')
     setClassLevel('')
     setPeriodNumber(1)
@@ -137,15 +135,14 @@ export default function CreatorUploadModal({
       setError('The file is too large. The limit is 4 GB.')
       return
     }
-    if (!title.trim()) {
-      setTitle(selected.name.replace(/\.[^.]+$/, '').slice(0, 100))
+    if (!topic.trim()) {
+      setTopic(selected.name.replace(/\.[^.]+$/, '').slice(0, 100))
     }
   }
 
   const reset = () => {
     setFile(null)
-    setTitle('')
-    setDescription('')
+    setTopic('')
     setSubject('')
     setClassLevel('')
     setPeriodNumber(1)
@@ -203,8 +200,8 @@ export default function CreatorUploadModal({
       setError('Choose a video file to upload.')
       return
     }
-    if (title.trim().length < 2) {
-      setError('Give the video a title (at least 2 characters).')
+    if (topic.trim().length < 2) {
+      setError('Enter a topic (at least 2 characters).')
       return
     }
     if (!subject) {
@@ -238,8 +235,7 @@ export default function CreatorUploadModal({
 
     try {
       const started = await startUpload.mutateAsync({
-        title: title.trim(),
-        description: description.trim(),
+        title: topic.trim(),
         subject,
         classLevel,
         periodNumber,
@@ -443,33 +439,17 @@ export default function CreatorUploadModal({
             </div>
 
             <div>
-              <label htmlFor="creator-title" className={labelClass}>
-                Title
+              <label htmlFor="creator-topic" className={labelClass}>
+                Topic
               </label>
               <input
-                id="creator-title"
+                id="creator-topic"
                 type="text"
-                value={title}
+                value={topic}
                 disabled={busy}
                 maxLength={160}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="e.g. Integration by parts — full lesson"
-                className={fieldClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="creator-description" className={labelClass}>
-                Description <span className="font-normal text-[#7b857b]">(optional)</span>
-              </label>
-              <textarea
-                id="creator-description"
-                value={description}
-                disabled={busy}
-                maxLength={2000}
-                onChange={(event) => setDescription(event.target.value)}
-                rows={3}
-                placeholder="What will students learn?"
+                onChange={(event) => setTopic(event.target.value)}
+                placeholder="e.g. Integration by parts"
                 className={fieldClass}
               />
             </div>

@@ -122,7 +122,7 @@ export function useVerifyVideoPayment() {
 
 export interface StartVideoUploadInput {
   title: string
-  description: string
+  description?: string
   subject: string
   classLevel: string
   /** Position of this lesson in a series, e.g. `1` for "1 of 4". */
